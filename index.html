@@ -106,6 +106,27 @@ header h1{font-size:clamp(32px,7vw,52px);font-weight:300}
 </section>
 
 <style>
+#jk{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;background:var(--panel);border-radius:14px;padding:16px;margin-bottom:12px}
+#jk b{display:block;font:600 24px/1.1 "Inter Tight",sans-serif}
+.jrow{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr);gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);font-size:14px;align-items:center}
+.jrow.h{color:var(--mute);font-size:12px}
+.st{font-size:13px;padding:2px 8px;border-radius:99px;background:var(--line);justify-self:start}
+.st.win{background:var(--up);color:#10251b}.st.loss{background:var(--dn);color:#2a0d0d}
+</style>
+<section>
+  <h2>Mon journal de suivi</h2>
+  <p class="small">À chaque analyse, les 3 meilleures opportunités du jour sont notées automatiquement (une seule fois par jour : une relance le même jour remplace les notes du jour). La page vérifie ensuite sur les bougies réelles si l'objectif 2R ou le stop a été touché en premier, et mesure la performance à J+7 et J+14.</p>
+  <div id="jk"></div>
+  <div class="list" id="jlist"></div>
+  <div class="tools" style="margin-top:12px">
+    <button type="button" id="jcsv">Exporter en CSV</button>
+    <label class="small" style="display:flex;align-items:center;gap:8px">Restaurer un CSV<input type="file" id="jimp" accept=".csv,text/csv" style="max-width:220px"></label>
+    <button type="button" id="jclr">Effacer le journal</button>
+  </div>
+  <p class="small">Le journal est enregistré dans le navigateur de cet appareil. Exportez-le de temps en temps pour le sauvegarder ou l'ouvrir dans Excel.</p>
+</section>
+
+<style>
 details{background:var(--panel);border-radius:14px;padding:14px 16px;margin-top:12px}
 summary{cursor:pointer;font-weight:600;min-height:28px}
 .form{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-top:12px}
@@ -132,6 +153,7 @@ summary{cursor:pointer;font-weight:600;min-height:28px}
       <li><b>Point d'entrée (15 pts)</b> : cassure du plus haut 20 jours avec volume (Donchian, Darvas), repli sur la MM20 en tendance haussière (Elder, <i>Trading for a Living</i>), compression des bandes de Bollinger (John Bollinger).</li>
       <li><b>Volume (10 pts)</b> : volume comparé à sa moyenne 20 jours, pente de l'OBV (Granville).</li>
     </ul>
+    <p class="small">Journal : si l'objectif et le stop sont touchés dans la même bougie, on compte le stop (règle prudente). Résultat en R : +2 pour un objectif atteint, −1 pour un stop touché, sinon la performance à J+14 divisée par le risque initial.</p>
     <p class="small">Plan : stop à l'entrée − N × ATR 14, objectif à 2R. Le climat du marché s'appuie sur le Bitcoin face à sa MM200, la part des cryptos au-dessus de leur MM200 et l'indice peur et cupidité d'alternative.me.</p>
   </details>
   <p class="small">Outil d'aide à la décision, sans garantie de résultat : ce n'est pas un conseil en investissement. Le score n'a pas été testé sur l'historique. Les cryptos sont très volatiles, ne risquez que ce que vous pouvez perdre.</p>
@@ -197,7 +219,7 @@ function analyze(sym,k,btc30,atrM){
   if(pullback)why.push("repli sur la MM20");if(oversoldUp)why.push("RSI en survente au-dessus de la MM200");
   if(squeeze)why.push("bandes de Bollinger comprimées");if(rs>5)why.push("plus forte que le BTC (+"+rs.toFixed(0)+" pts sur 30 j)");
   if(extended)why.push("prix étendu, risque de repli");
-  return{sym,C,p7,p30,rs,R,H,cross,adx:ax.adx,vr,pctB,squeeze,A,atrPct:A/C*100,S20,S50,S200,has200,upT,dnT,score,setup,stop,target,why,breakout,pullback,extended};
+  return{sym,t0:+k[N-1][0],C,p7,p30,rs,R,H,cross,adx:ax.adx,vr,pctB,squeeze,A,atrPct:A/C*100,S20,S50,S200,has200,upT,dnT,score,setup,stop,target,why,breakout,pullback,extended};
 }
 window.__swing={sma,ema,rsiF,adxF,wilder,analyze};
 /* ===== FIN CALCULS ===== */
@@ -242,6 +264,7 @@ async function run(){
     let fng=null;try{const r=await fetch("https://api.alternative.me/fng/?limit=1");const j=await r.json();fng={v:+j.data[0].value,t:j.data[0].value_classification}}catch(e){}
     store.set("fng",fng);
     regime(fng);render();
+    snapshot();await evalJournal(kl,live);renderJournal();
     $("stamp").textContent=`${rows.length} cryptos analysées le ${new Date().toLocaleString("fr-FR",{dateStyle:"full",timeStyle:"short"})} · bougies journalières clôturées`;
   }catch(e){
     $("err").textContent="Impossible de joindre Binance ("+e.message+"). Vérifiez la connexion, ou un réseau qui bloquerait Binance, puis relancez.";
@@ -306,6 +329,63 @@ function render(){
 <div><span>Stop</span><b class="dn">${fmt(r.stop)}</b></div><div><span>Objectif 2R</span><b class="up">${fmt(r.target)}</b></div><div><span>Position</span>${s?fmt(s.val)+" USDT":"–"}</div>
 </div><p class="small">${esc(r.why.join(" · ")||"Aucun signal marquant.")}</p></div></div>`}).join("")||'<p class="small" style="padding:14px">Aucune crypto pour ce filtre.</p>';
 }
+
+/* ===== JOURNAL ===== */
+const FIELDS=["day","rank","sym","score","setup","regime","ref","stop","target","t0","n","p7","p14","now","res","hitDay","R","done"];
+const today=()=>new Date().toLocaleDateString("fr-CA");
+const getJ=()=>store.get("journal",[]);
+function snapshot(){
+  const d=today();let J=getJ().filter(e=>e.day!==d);
+  [...rows].filter(r=>r.setup!=="À éviter").sort((a,b)=>b.score-a.score).slice(0,3)
+    .forEach((r,i)=>J.push({day:d,rank:i+1,sym:r.sym,score:r.score,setup:r.setup,regime:reg.word,ref:r.C,stop:r.stop,target:r.target,t0:r.t0}));
+  store.set("journal",J);
+}
+async function evalJournal(kl,live){
+  const J=getJ(),now=Date.now();
+  const need=[...new Set(J.filter(e=>!e.done).map(e=>e.sym+"USDT"))].filter(s=>!kl[s]);
+  for(const s of need){try{const k=await getJSON(`/api/v3/klines?symbol=${encodeURIComponent(s)}&interval=1d&limit=260`);kl[s]=k.filter(x=>x[6]<now)}catch(e){}}
+  for(const e of J){
+    if(e.done)continue;const k=kl[e.sym+"USDT"];if(!k)continue;
+    const after=k.filter(x=>+x[0]>e.t0);let res=null,day=null;
+    for(let i=0;i<after.length;i++){if(+after[i][3]<=e.stop){res="stop";day=i+1;break}if(+after[i][2]>=e.target){res="cible";day=i+1;break}}
+    e.n=after.length;e.res=res;e.hitDay=day;
+    e.p7=after.length>=7?pct(+after[6][4],e.ref):null;
+    e.p14=after.length>=14?pct(+after[13][4],e.ref):null;
+    const lp=live[e.sym+"USDT"];e.now=lp?pct(lp,e.ref):null;
+    const risk=e.ref-e.stop;
+    e.R=res==="cible"?2:res==="stop"?-1:(e.p14!=null&&risk>0?(e.p14/100*e.ref)/risk:null);
+    if(after.length>=14)e.done=true;
+  }
+  store.set("journal",J);
+}
+const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:NaN;
+function renderJournal(){
+  const J=getJ();
+  if(!J.length){$("jk").innerHTML='<span class="small">Aucune opportunité notée pour l\'instant. La première analyse remplira le journal.</span>';$("jlist").innerHTML="";return}
+  const hit=J.filter(e=>e.res),win=J.filter(e=>e.res==="cible").length,loss=J.filter(e=>e.res==="stop").length;
+  const p7=J.map(e=>e.p7).filter(x=>x!=null),p14=J.map(e=>e.p14).filter(x=>x!=null),Rs=J.filter(e=>e.done||e.res).map(e=>e.R).filter(x=>x!=null);
+  const k=[["Opportunités notées",J.length],["Objectif atteint",hit.length?Math.round(100*win/hit.length)+" %":"–"],["Stop touché",hit.length?Math.round(100*loss/hit.length)+" %":"–"],
+    ["Perf. moyenne J+7",p7.length?sg(avg(p7)):"–"],["Perf. moyenne J+14",p14.length?sg(avg(p14)):"–"],["Résultat moyen",Rs.length?(avg(Rs)>=0?"+":"")+avg(Rs).toFixed(2)+" R":"–"]];
+  $("jk").innerHTML=k.map(([a,b])=>`<div><span class="small">${a}</span><b>${esc(b)}</b></div>`).join("")+`<span class="small" style="grid-column:1/-1">${hit.length} opportunité(s) clôturée(s) par l'objectif ou le stop. Les statistiques deviennent parlantes à partir d'une trentaine.</span>`;
+  const st=e=>e.res==="cible"?`<span class="st win">Objectif J+${e.hitDay}</span>`:e.res==="stop"?`<span class="st loss">Stop J+${e.hitDay}</span>`:e.done?'<span class="st">Ni l\'un ni l\'autre</span>':`<span class="st">En cours${e.n?" J+"+e.n:""}${e.now!=null?" · "+sg(e.now):""}</span>`;
+  const v=x=>x==null?'<span class="mute">–</span>':`<span class="${cls(x)}">${sg(x)}</span>`;
+  $("jlist").innerHTML='<div class="jrow h"><span>Date · crypto</span><span>J+7</span><span>J+14</span><span>Statut</span></div>'+
+    [...J].sort((a,b)=>b.day.localeCompare(a.day)||a.rank-b.rank).slice(0,90).map(e=>`<div class="jrow"><span><b>${esc(e.sym)}</b> <span class="small">#${e.rank}</span><br><span class="small">${esc(new Date(e.day+"T12:00").toLocaleDateString("fr-FR",{day:"numeric",month:"short"}))} · ${esc(e.score)} · ${esc(e.setup)}</span></span><span>${v(e.p7)}</span><span>${v(e.p14)}</span>${st(e)}</div>`).join("");
+}
+$("jcsv").addEventListener("click",()=>{
+  const J=getJ();if(!J.length)return;
+  const csv=[FIELDS.join(";"),...J.map(e=>FIELDS.map(f=>e[f]==null?"":String(e[f]).replace(/[;\n]/g," ")).join(";"))].join("\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv"}));a.download="journal-swing-"+today()+".csv";document.body.append(a);a.click();a.remove();
+});
+$("jimp").addEventListener("change",async ev=>{
+  const f=ev.target.files[0];if(!f)return;const lines=(await f.text()).replace(/^\ufeff/,"").split(/\r?\n/).filter(Boolean);
+  const head=lines.shift().split(";");const num=new Set(["rank","score","ref","stop","target","t0","n","p7","p14","now","hitDay","R"]);
+  const imp=lines.map(l=>{const c=l.split(";"),e={};head.forEach((h,i)=>{if(!FIELDS.includes(h)||c[i]==="")return;e[h]=num.has(h)?+c[i]:h==="done"?c[i]==="true":c[i]});return e}).filter(e=>e.day&&e.sym);
+  const key=e=>e.day+"|"+e.sym;const m=new Map(getJ().map(e=>[key(e),e]));imp.forEach(e=>m.set(key(e),e));
+  store.set("journal",[...m.values()]);renderJournal();ev.target.value="";
+});
+$("jclr").addEventListener("click",()=>{if(confirm("Effacer tout le journal ? Pensez à l'exporter avant."))  {store.set("journal",[]);renderJournal()}});
+renderJournal();
 
 $("chips").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;filter=b.dataset.s;render()});
 $("list").addEventListener("click",e=>{const b=e.target.closest(".item>button");if(!b)return;const it=b.parentElement;it.classList.toggle("open");b.setAttribute("aria-expanded",it.classList.contains("open"))});
