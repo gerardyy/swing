@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Synthèse swing crypto</title>
+<title>Synthèse swing crypto v21</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -32,13 +32,14 @@ a{color:var(--rose)}
 <style>
 header{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between}
 header h1{font-size:clamp(32px,7vw,52px);font-weight:300}
+#ver{font-size:.45em;font-weight:600;color:var(--rose);white-space:nowrap;vertical-align:middle}
 #refresh{background:var(--rose);color:#1a0f1f;border:0;font-weight:600}
 #bar{height:4px;background:var(--line);border-radius:4px;margin-top:14px;overflow:hidden}
 #bar i{display:block;height:100%;width:0;background:var(--rose);transition:width .2s}
 </style>
 <header>
   <div>
-    <h1>Synthèse swing crypto</h1>
+    <h1>Synthèse swing crypto <span id="ver">v21</span></h1>
     <div class="small" id="stamp">Chargement des données du marché…</div>
   </div>
   <button id="refresh" type="button">Relancer l'analyse</button>
