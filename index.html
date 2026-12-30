@@ -19,6 +19,8 @@ button,select,input{font:inherit;font-size:16px;color:var(--ink);background:var(
 button{cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
 .up{color:var(--up)}.dn{color:var(--dn)}.mid{color:var(--mid)}.mute{color:var(--mute)}
 small,.small{font-size:13px;color:var(--mute)}
+.fi{display:inline-block;font-size:14px;line-height:22px;width:26px;height:24px;text-align:center;border-radius:7px;border:1px solid var(--mid);margin:0 2px;flex:none;vertical-align:middle}.fi.bad{border:2px solid var(--dn);background:rgba(255,107,107,.18)}
+.vig{border-left:3px solid var(--mid);padding:2px 0 2px 10px;margin:10px 0}.vig p{display:flex;gap:8px;margin:6px 0 0!important;font-size:14px;line-height:1.4}
 .small.up{color:var(--up)}.small.dn{color:var(--dn)}.small.mid{color:var(--mid)}
 a{color:var(--rose)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -193,10 +195,13 @@ header h1{font-size:clamp(32px,7vw,52px);font-weight:300}
 .grid span{display:block;font-size:12px;color:var(--mute)}
 </style>
 <section>
-  <h2>Risques connus et dates à surveiller</h2>
-  <p class="small">Cryptos de votre classement concernées par une mise sous surveillance de Binance ou par un déblocage de jetons. Un déblocage peut pousser le prix à la baisse, mais ce n'est pas automatique. La page ne propose pas à l'achat une crypto marquée « Risque connu ».</p>
+  <h2>Points de vigilance</h2>
+  <p class="small">🔓 déblocage de jetons · 🚫 surveillance ou retrait · 📰 actualité · 🧱 résistance proche · 🚀 hausse très rapide. Cadre <b class="dn">rouge</b> : la page ne propose pas l'achat. Cadre <b class="mid">orange</b> : prudence.</p>
+  <p class="small">Ci-dessous, les cryptos de votre classement concernées par 🔓, 🚫 ou 📰. Les logos 🧱 et 🚀 sont recalculés à chaque analyse. Un déblocage peut pousser le prix à la baisse, mais ce n'est pas automatique. </p>
   <div id="rkAge"></div>
   <div id="rks"></div>
+  <div class="tools" style="margin-top:12px"><button type="button" id="copyL">Copier ma liste pour Claude</button><span class="small" id="copyLm"></span></div>
+  <textarea id="copyLt" hidden readonly style="width:100%;min-height:120px;font:13px/1.4 monospace;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px"></textarea>
 </section>
 
 <section>
@@ -576,7 +581,7 @@ function comboTest(list,btc){
     rows:Object.keys(G).map(g=>({g,n:Z[g].n,nd:Z[g].nd,m:Z[g].m,win:Z[g].win,ci:half(Z[g].u,Z[g].nd),vs:g==="all"?null:cmp(g,"all")})),
     vsVp:cmp("all4","vp"),vsTr:cmp("all4","tr")};
 }
-window.__swing={reading,bearDiv,supportStop,stopTest:(...a)=>stopTest(...a),risksOf:(...a)=>risksOf(...a),pumpDump:(...a)=>pumpDump(...a),trendOf,comboTest,vpTest,volProfile,sma,ema,rsiF,adxF,wilder,analyze,findW,findRect,detect,pivots,htfCheck,candlePatterns,onDemand,candleTest};
+window.__swing={techFlags,risksRaw:(...a)=>risksOf(...a),reading,bearDiv,supportStop,stopTest:(...a)=>stopTest(...a),risksOf:(...a)=>risksOf(...a),pumpDump:(...a)=>pumpDump(...a),trendOf,comboTest,vpTest,volProfile,sma,ema,rsiF,adxF,wilder,analyze,findW,findRect,detect,pivots,htfCheck,candlePatterns,onDemand,candleTest};
 /* ===== LECTURE TECHNIQUE : éléments puis conclusion =====
    Volume : moyenne des 5 derniers jours face aux 20 jours d'avant (≥ ×1,15 en hausse, ≤ ×0,85 en baisse).
    Divergence baissière : 2 sommets de clôture séparés de 5 à 40 jours, le 2e plus haut mais avec un RSI plus bas d'au moins 5 points,
@@ -645,23 +650,48 @@ function stopTest(list,btc){
    Liste relevée à la main sur le web le RISK_DATE : à mettre à jour toutes les 2 semaines environ.
    UNL : [crypto, date du déblocage, part des jetons en circulation ou de la valeur en %, estimation haute quand les sites divergent].
    MON : cryptos placées « sous surveillance » par Binance. */
-const RISK_DATE="2026-12-30";
-const UNL=[["B2","2026-12-28",7.6],["TREE","2026-12-28",17],["QUICK","2026-12-28",28],["FF","2026-12-29",5.4],["GUN","2026-12-30",5.8],["PROS","2026-12-30",13],["MEGA","2026-12-30",5.5],["HBAR","2026-12-31",8.6],["EIGEN","2026-12-31",3.8],["WLD","2026-12-31",2.3],
+let RISK_DATE="2026-12-30";
+let UNL=[["VVV","2027-01-27",1.1],["STRK","2027-02-15",1.6],["STRK","2027-03-15",1.6],["B2","2026-12-28",7.6],["TREE","2026-12-28",17],["QUICK","2026-12-28",28],["FF","2026-12-29",5.4],["GUN","2026-12-30",5.8],["PROS","2026-12-30",13],["MEGA","2026-12-30",5.5],["HBAR","2026-12-31",8.6],["EIGEN","2026-12-31",3.8],["WLD","2026-12-31",2.3],
 ["TRUMP","2027-01-01",7.6],["LDO","2027-01-01",6],["SOSO","2027-01-01",5.8],["XDC","2027-01-01",4.8],["KITE","2027-01-01",3.7],["KMNO","2027-01-01",3.7],["PLUME","2027-01-01",3],["ZETA","2027-01-01",2.8],["M","2027-01-01",2.6],["MAGMA","2027-01-01",12.6],["TRUTH","2027-01-01",7.6],["BEAT","2027-01-01",5.9],
-["BTW","2027-01-02",14.2],["SOMI","2027-01-02",5.5],["STO","2027-01-02",4.3],["2Z","2027-01-02",2.5],["OPN","2027-01-02",2.3],["STABLE","2027-01-07",3.1],["MOVE","2027-01-08",3.3],["STRN","2027-01-08",19.4],["IO","2027-01-11",2.3],["SIGN","2027-01-15",26.4],["STRK","2027-01-15",3],
+["BTW","2027-01-02",14.2],["SOMI","2027-01-02",5.5],["STO","2027-01-02",4.3],["2Z","2027-01-02",2.5],["OPN","2027-01-02",2.3],["STABLE","2027-01-07",3.1],["MOVE","2027-01-08",3.3],["STRN","2027-01-08",19.4],["IO","2027-01-11",2.3],["SIGN","2027-01-15",26.4],["STRK","2027-01-15",1.6],
 ["DBR","2027-01-16",9.3],["ZK","2027-01-16",2.3],["THQ","2027-01-16",5.5],["SOLV","2027-01-17",6.1],["ONDO","2027-01-18",40],["KAITO","2027-01-19",3.3],["ZRO","2027-01-20",3.6],["ELSA","2027-01-20",7.6],["LMTS","2027-01-21",4.7],["APR","2027-01-22",12],["H","2027-01-23",6],
 ["XPL","2027-01-25",4.6],["ALT","2027-01-25",2.2],["ZORA","2027-01-29",2.7],["EIGEN","2027-01-30",3.5],["LIT","2027-01-30",5.6],["RNBW","2027-02-05",37],["LAYER","2027-02-10",4.5],["KAT","2027-03-18",58],["RIVER","2027-03-23",3.5],["BASED","2027-03-30",18]];
-const MON=new Map([["2026-12-24","BB JOE MANTRA RVN SAGA STRAX TNSR WAXP"],["2026-11-20","BANK INIT MITO ONE THE ZIL"],["2026-10-09","BICO CVC"],["2026-09-04","AVA SCR TOWNS"],["2026-08-11","ICX RARE SOPH"],["","COOKIE DODO GTC QI RESOLV SYN TLM WIF ACT BLUR PIVX QKC EPIC HFT STORJ PYR SCRT VANRY"]].flatMap(([d,l])=>l.split(" ").map(x=>[x,d])));
-const NOTE={EDEN:{from:"2026-12-30",to:"2027-02-14",t:"Les jetons de l'équipe commencent à se débloquer en janvier 2027 (date exacte à vérifier) : ventes possibles."}};
+let MON=new Map([["2026-12-24","BB JOE MANTRA RVN SAGA STRAX TNSR WAXP"],["2026-11-20","BANK INIT MITO ONE THE ZIL"],["2026-10-09","BICO CVC"],["2026-09-04","AVA SCR TOWNS"],["2026-08-11","ICX RARE SOPH"],["","COOKIE DODO GTC QI RESOLV SYN TLM WIF ACT BLUR PIVX QKC EPIC HFT STORJ PYR SCRT VANRY"]].flatMap(([d,l])=>l.split(" ").map(x=>[x,d])));
+let NOTE={EDEN:{from:"2026-12-30",to:"2027-02-14",t:"Les jetons de l'équipe commencent à se débloquer en janvier 2027 (date exacte à vérifier) : ventes possibles."}};
+// Actualités vérifiées à la main : d = date de vérification, t = le fait, k = ce qu'il faut en retenir, lv 1 = prudence, 2 = à éviter. Affichées 14 jours.
+let INFO={
+STRK:{d:"2026-12-30",lv:1,t:"Hausse liée au projet de nouvelle blockchain sécurisée par les mineurs de Bitcoin. Le vote du 29 décembre (94 % pour) n'engage à rien.",k:"mouvement porté par l'actualité, il peut se retourner vite"},
+VVV:{d:"2026-12-30",lv:1,t:"Record à 38,9 $ le 29 décembre, prix multiplié par plus de 20 en 2026. Hausse amplifiée par des vendeurs à découvert forcés de racheter. Moins de nouveaux jetons créés à partir du 5 janvier.",k:"projet porteur, mais prix très étiré : évitez d'acheter au plus haut"},
+EDEN:{d:"2026-12-30",lv:1,t:"Forte hausse puis chute à la mi-décembre, avec un sommet à 0,228 $.",k:"mouvement très spéculatif"},
+ZEC:{d:"2026-12-30",lv:1,t:"L'essentiel de la hausse vient d'une seule journée, le 22 décembre, après des nouvelles sur la sécurité face aux ordinateurs quantiques. Mise à jour du réseau prévue en janvier.",k:"mouvement porté par l'actualité"},
+ONDO:{d:"2026-12-30",lv:1,t:"En janvier : échéance de financement le 12, puis procès sur le contrôle de l'entreprise.",k:"plusieurs dates à risque le même mois"}};
+async function loadInfos(){ // fichier infos.json facultatif, à côté de index.html : utilisé s'il est plus récent
+  try{const x=await fetch("infos.json",{cache:"no-store"});if(!x.ok)return;const j=await x.json();
+    if(!j||!/^\d{4}-\d\d-\d\d$/.test(j.date)||j.date<RISK_DATE||!Array.isArray(j.deblocages)||typeof j.actualites!=="object"||typeof j.surveillance!=="object")return;
+    UNL=j.deblocages.filter(u=>Array.isArray(u)&&u.length===3&&isFinite(dT(u[1]))&&isFinite(u[2]));INFO=j.actualites||{};MON=new Map(Object.entries(j.surveillance||{}));NOTE=j.notes||{};RISK_DATE=j.date}catch(e){}
+}
 const DAY=864e5,dF=t=>new Date(t).toLocaleDateString("fr-FR",{day:"numeric",month:"long"}).replace(/^1 /,"1er "),dT=d=>Date.parse(d+"T12:00:00Z");
 // Fenêtre de prudence : de 30 jours avant à 14 jours après le déblocage. 5 % et plus : à éviter ; de 2 à 5 % : prudence.
 function risksOf(sym,now=Date.now()){
   const o=[];
-  if(MON.has(sym)){const d=MON.get(sym);o.push({lv:2,t:`Mise sous surveillance par Binance${d?" le "+dF(dT(d)):" en 2026"} : retrait possible. Statut à vérifier.`})}
+  if(MON.has(sym)){const d=MON.get(sym);o.push({ic:"🚫",lv:2,t:`Mise sous surveillance par Binance${d?" le "+dF(dT(d)):" en 2026"} : retrait possible. Statut à vérifier.`})}
   for(const[s,d,p]of UNL){if(s!==sym)continue;const t=dT(d);if(now<t-30*DAY||now>t+14*DAY)continue;
-    const pc=String(p).replace(".",",")+" %";o.push({lv:p>=5?2:1,at:t,end:t+14*DAY,t:t>now?`Déblocage de jetons le ${dF(t)} (jusqu'à ${pc.replace(' %','\u00a0%')}) : ventes possibles dès maintenant.`:`Déblocage de jetons le ${dF(t)} (jusqu'à ${pc.replace(' %','\u00a0%')}) : ventes encore possibles.`})}
-  const x=NOTE[sym];if(x&&now>=dT(x.from)-DAY&&now<=dT(x.to))o.push({lv:2,end:dT(x.to),t:x.t});
+    const pc=String(p).replace(".",",")+" %";o.push({ic:"🔓",lv:p>=5?2:1,at:t,end:t+14*DAY,t:t>now?`Déblocage de jetons le ${dF(t)} (jusqu'à ${pc.replace(' %','\u00a0%')}) : ${p<2?"effet souvent limité, mais à garder en tête.":"ventes possibles dès maintenant."}`:`Déblocage de jetons le ${dF(t)} (jusqu'à ${pc.replace(' %','\u00a0%')}) : ${p<2?"effet souvent limité.":"ventes encore possibles."}`})}
+  const x=NOTE[sym];if(x&&now>=dT(x.from)-DAY&&now<=dT(x.to))o.push({ic:"🔓",lv:2,end:dT(x.to),t:x.t});
+  const f=INFO[sym];if(f&&now-dT(f.d)<=14*DAY)o.push({ic:"📰",lv:f.lv===2?2:1,news:1,t:`${f.t}${f.k?` À retenir : ${f.k}.`:""}`});
   return o.sort((a,b)=>b.lv-a.lv);
+}
+const newsOk=(sym,now=Date.now())=>{const f=INFO[sym];return f&&now-dT(f.d)<=14*DAY?f.d:null};
+/* Vigilances calculées chaque jour.
+   🧱 résistance : sommets nets (3 jours avant et après) et plus haut des 90 derniers jours, non dépassés, à moins de 1 ATR au-dessus du prix ; la zone regroupe ceux situés à moins de 1 ATR du premier.
+   🚀 hausse rapide : +25 % sur 7 jours, +80 % sur 30 jours ou +12 % depuis la dernière clôture. */
+function techFlags(h,l,c,A,live){
+  const n=c.length,a=A[n-1],L=live>0?live:c[n-1],o=[];if(n<40||!(a>0))return o;
+  const P=[...pivots(h,3,false).filter(i=>i>=n-90).map(i=>h[i]),Math.max(...h.slice(-90))].filter(x=>x>L).sort((x,y)=>x-y);
+  if(P.length&&P[0]-L<=a){const z=P.filter(x=>x<=P[0]+a),hi=z[z.length-1];o.push({ic:"🧱",lv:1,res:[P[0],hi],d:pct(P[0],L)})}
+  const p7=pct(L,c[n-8]),p30=n>31?pct(L,c[n-31]):0,d1=pct(L,c[n-1]);
+  if(p7>=25||p30>=80||d1>=12)o.push({ic:"🚀",lv:1,t:`Hausse très rapide (${p30>=80?`+${p30.toFixed(0)} % en 30 jours`:p7>=25?`+${p7.toFixed(0)} % en 7 jours`:`+${d1.toFixed(0)} % depuis la dernière clôture`}) : risque de repli.`});
+  return o;
 }
 // Forte hausse puis chute sur 30 jours, en clôtures : au moins +150 %, puis au moins −40 % depuis le sommet.
 function pumpDump(c,live){
@@ -703,6 +733,18 @@ async function getJSON(path){
   }
   throw lastErr;
 }
+/* Secours pour vos positions absentes de Binance (ex. VVV) : contrats à terme Binance, puis Coinbase (en dollars, 1 USD ≈ 1 USDT).
+   Format de sortie identique aux bougies Binance. */
+async function altData(sym){
+  const now=Date.now(),wkOf=d=>{const W=[];for(const x of d){const w=Math.floor((+x[0]-4*DAY)/(7*DAY)),q=W[W.length-1];if(q&&q.w===w){q.k[2]=Math.max(q.k[2],+x[2]);q.k[3]=Math.min(q.k[3],+x[3]);q.k[4]=+x[4];q.k[5]+=+x[5];q.n++}else W.push({w,n:1,k:[+x[0],+x[1],+x[2],+x[3],+x[4],+x[5],(w+1)*7*DAY+4*DAY-1]})}return W.filter(q=>q.n===7).map(q=>q.k)};
+  const out=(all,src)=>{const d=all.filter(x=>+x[6]<now);if(d.length<40)return null;return{src,live:+all[all.length-1][4],d:d.slice(-259),w:wkOf(d)}};
+  try{const x=await fetch(`https://fapi.binance.com/fapi/v1/klines?symbol=${encodeURIComponent(sym)}USDT&interval=1d&limit=500`);if(x.ok){const k=await x.json();if(Array.isArray(k)){const o=out(k,"Binance, contrats à terme");if(o)return o}}}catch(e){}
+  try{const g=async q=>{const x=await fetch(`https://api.exchange.coinbase.com/products/${encodeURIComponent(sym)}-USD/candles?granularity=86400${q}`);if(!x.ok)throw 0;return x.json()};
+    let k=await g("");if(!Array.isArray(k)||!k.length)return null;
+    if(k.length>=300){const t=Math.min(...k.map(x=>x[0]));try{const m=await g(`&start=${new Date((t-299*86400)*1000).toISOString()}&end=${new Date((t-86400)*1000).toISOString()}`);if(Array.isArray(m))k=k.concat(m)}catch(e){}}
+    const m=new Map(k.map(x=>[x[0],[x[0]*1000,x[3],x[2],x[1],x[4],x[5],x[0]*1000+DAY-1]]));return out([...m.values()].sort((a,b)=>a[0]-b[0]),"Coinbase")}catch(e){}
+  return null;
+}
 // Taux EUR/USDT à une date passée (clôture du jour) ; aujourd'hui, ou si le taux manque : taux actuel.
 async function fxAt(date){
   if(!date||date>=today())return FX;
@@ -720,6 +762,11 @@ async function run(){
     const pairs=tick.filter(t=>t.symbol.endsWith("USDT")&&!STABLE.has(t.symbol.slice(0,-4))&&+t.quoteVolume>0&&now-t.closeTime<36e5*3)
       .sort((a,b)=>b.quoteVolume-a.quoteVolume).slice(0,n);
     if(!pairs.some(p=>p.symbol==="BTCUSDT"))pairs.unshift({symbol:"BTCUSDT"});
+    await loadInfos();
+    // Vos positions sont toujours analysées, même hors du classement ou absentes de Binance.
+    const inTick=new Set(tick.filter(t=>+t.quoteVolume>0&&now-t.closeTime<36e5*3).map(t=>t.symbol)),mine=[...new Set(POS.get().map(p=>p.sym+"USDT"))],ALT={};
+    for(const m of mine)if(!pairs.some(p=>p.symbol===m)&&inTick.has(m))pairs.push({symbol:m});
+    const altS=mine.filter(m=>!inTick.has(m));
     const live=Object.fromEntries(tick.map(t=>[t.symbol,+t.lastPrice]));
     // Historique long (1 000 jours) seulement une fois par semaine, pour les tests : les autres jours, l'analyse reste légère.
     const tc=store.get("tests",null),fee=2*feePct(""),longRun=!(tc&&tc.v===2&&tc.fee===fee&&tc.ST!==undefined&&tc.n===n&&now-tc.at<7*864e5),LONG={};FEE=fee;
@@ -730,14 +777,15 @@ async function run(){
     const queue=pairs.flatMap(p=>TFS.map(([tf,lim])=>({s:p.symbol,tf,lim})));const total=queue.length;
     const worker=async()=>{while(queue.length){const q=queue.shift();try{const k=await getJSON(`/api/v3/klines?symbol=${q.s}&interval=${q.tf}&limit=${longRun&&q.tf==="1d"?1000:q.lim}`);const cl=k.filter(x=>x[6]<now);if(q.tf==="1d"){LONG[q.s]=cl;K["1d"][q.s]=cl.slice(-259)}else K[q.tf][q.s]=cl}catch(e){}done++;prog(0.05+0.9*done/total)}};
     await Promise.all(Array.from({length:8},worker));
+    for(const m of altS){const a=await altData(m.slice(0,-4));if(a){ALT[m]=a.src;K["1d"][m]=a.d;(K["1w"]??={})[m]=a.w;live[m]=a.live;pairs.push({symbol:m})}}
     const bk=kl.BTCUSDT;if(!bk)throw new Error("bougies BTC indisponibles");
     const bc=bk.map(x=>+x[4]),btc30=pct(bc[bc.length-1],bc[bc.length-31]);
-    rows=pairs.map(p=>{const k=kl[p.symbol];if(!k)return null;const r=analyze(p.symbol.slice(0,-4),k,btc30,atrM);if(r){r.live=live[p.symbol];r.figs=TFS.flatMap(([tf])=>K[tf][p.symbol]?detect(K[tf][p.symbol],tf):[]);r.figs.forEach(f=>htfCheck(f,r,K["1w"]&&K["1w"][p.symbol]))}return r}).filter(Boolean);
+    rows=pairs.map(p=>{const k=kl[p.symbol];if(!k)return null;const r=analyze(p.symbol.slice(0,-4),k,btc30,atrM);if(r){r.live=live[p.symbol];r.src=ALT[p.symbol]||null;r.figs=TFS.flatMap(([tf])=>K[tf][p.symbol]?detect(K[tf][p.symbol],tf):[]);r.figs.forEach(f=>htfCheck(f,r,K["1w"]&&K["1w"][p.symbol]))}return r}).filter(Boolean);
     rows.forEach(liveGuard);
-    rows.forEach(r=>{const k=kl[r.sym+"USDT"],h=k.map(x=>+x[2]),l=k.map(x=>+x[3]),c=k.map(x=>+x[4]),v=k.map(x=>+x[5]);{const a=wilder(trF(h,l,c),14);r.sup=supportStop(l,c,a,c.length-1,.5,r.live>0?r.live:r.C)}r.rd=reading(c,v,K["1w"]&&K["1w"][r.sym+"USDT"]);r.risks=risksOf(r.sym);r.pd=r.live>0?pumpDump(c,r.live):null;if(r.pd&&r.setup!=="Pump & dump"){r.setup="Pump & dump";r.score=Math.min(r.score,10);r.why.unshift(`forte hausse de ${sg(r.pd.up)} en 30 j, puis ${sg(r.pd.dn)} depuis le sommet`)}r.weak=weakSignals(h,l,c,v,wilder(trF(h,l,c),14)).filter(x=>x.on).length});
+    rows.forEach(r=>{const k=kl[r.sym+"USDT"],h=k.map(x=>+x[2]),l=k.map(x=>+x[3]),c=k.map(x=>+x[4]),v=k.map(x=>+x[5]);{const a=wilder(trF(h,l,c),14);r.sup=supportStop(l,c,a,c.length-1,.5,r.live>0?r.live:r.C)}r.rd=reading(c,v,K["1w"]&&K["1w"][r.sym+"USDT"]);r.risks=risksOf(r.sym);r.tech=techFlags(h,l,c,wilder(trF(h,l,c),14),r.live);r.pd=r.live>0?pumpDump(c,r.live):null;if(r.pd&&r.setup!=="Pump & dump"){r.setup="Pump & dump";r.score=Math.min(r.score,10);r.why.unshift(`forte hausse de ${sg(r.pd.up)} en 30 j, puis ${sg(r.pd.dn)} depuis le sommet`)}r.weak=weakSignals(h,l,c,v,wilder(trF(h,l,c),14)).filter(x=>x.on).length});
     rows.forEach(r=>{r.vp=volProfile(K["4h"]&&K["4h"][r.sym+"USDT"],kl[r.sym+"USDT"],r.live)});
     if(longRun){const ks=rows.map(r=>LONG[r.sym+"USDT"]);VT=vpTest(ks);CT=comboTest(ks,LONG.BTCUSDT);ST=stopTest(ks,LONG.BTCUSDT);TAT=now;
-      if(rows.length>=0.8*pairs.length)store.set("tests",{v:2,n,fee,at:now,VT,CT,ST})}
+      if(rows.length>=0.8*pairs.length&&Object.keys(LONG).length>=0.8*(pairs.length-altS.length))store.set("tests",{v:2,n,fee,at:now,VT,CT,ST})}
     else{VT=tc.VT;CT=tc.CT;ST=tc.ST;TAT=tc.at}
     CB=candleTest(rows.map(r=>({sym:r.sym,k:kl[r.sym+"USDT"]})));
     let fng=null;try{const r=await fetch("https://api.alternative.me/fng/?limit=1");const j=await r.json();fng={v:+j.data[0].value,t:j.data[0].value_classification}}catch(e){}
@@ -820,19 +868,20 @@ function renderTodo(){
   const T=todoData(),nm=a=>a.map(p=>esc(p.sym)).join(", "),pl=(n,a,b)=>n>1?b:a,usd=x=>fmt(x)+"\u00a0"+unit();
   const head=[T.ask.length?`<span class="mid">Précisez la monnaie de vos achats.</span>`:"",T.sell.length?`<span class="dn">Vendez ${nm(T.sell)}.</span>`:"",T.half.length?`<span class="mid">Vendez la moitié de ${nm(T.half)}.</span>`:"",
     T.buys.length?`<span class="up">${T.buys.length} achat${pl(T.buys.length,"","s")} possible${pl(T.buys.length,"","s")}.</span>`:`<span>${T.sell.length||T.half.length?"Aucun achat.":"N'achetez rien aujourd'hui."}</span>`].filter(Boolean).join(" ");
-  const act=(sym,cl,lab,txt,tr)=>`<div class="act"><div class="hd"><b>${esc(sym)}</b><span class="verdict ${cl}">${lab}</span>${trPill(tr)}</div><p>${txt}</p>${rkTxt(risksOf(sym))}${rdBox((T.P.find(p=>p.sym===sym&&p.ev)||{ev:{}}).ev.rd,0)}</div>`;
+  const act=(sym,cl,lab,txt,tr)=>`<div class="act"><div class="hd"><b>${esc(sym)}</b><span class="verdict ${cl}">${lab}</span>${trPill(tr)}${icons(rows.find(x=>x.sym===sym))}</div><p>${txt}</p>${flagBox(rows.find(x=>x.sym===sym)||{sym,risks:risksOf(sym)},1)}${rdBox((T.P.find(p=>p.sym===sym&&p.ev)||{ev:{}}).ev.rd,0)}</div>`;
   const WHY={stop:"Le prix est passé sous votre seuil de sécurité.",weak:"Plusieurs signes montrent que la hausse s'essouffle.",target:"Votre objectif est atteint : encaissez une partie du gain.",one:"Un premier signe de faiblesse est apparu : réduisez le risque."};
   const pos=T.P.length?[...T.ask.map(p=>`<div class="act"><div class="hd"><b>${esc(p.sym)}</b><span class="verdict wait">À préciser</span></div>${curAsk(p)}</div>`),...T.sell.map(p=>act(p.sym,"bad","Vendre tout",WHY[p.ev.why]||"",p.ev.tr)),...T.half.map(p=>act(p.sym,"wait","Vendre la moitié",(WHY[p.ev.why]||"")+(` Pour le reste, réglez votre alerte à ${alertTxt(p.ev.why==="target"?Math.max(p.ev.trail,p.price):p.ev.trail)} : si le prix passe dessous, vendez.`),p.ev.tr)),
     ...T.keep.map(p=>act(p.sym,"ok","Garder",`Rien à faire. Réglez votre alerte TradingView à ${alertTxt(p.ev.trail)} : si le prix passe dessous, vendez.`,p.ev.tr)),...T.err.map(p=>act(p.sym,"wait","À vérifier","La page n'a pas pu l'analyser. Regardez son prix vous-même."))].join(""):"<p>Vous n'avez pas de position enregistrée. Rien à vendre.</p>";
   const btc=reg.b,wait=!reg.btcUp&&btc?`Ce qu'il faut attendre : le Bitcoin au-dessus de <b>${fmt(btc.S200)}</b> (il est à ${fmt(btc.live>0?btc.live:btc.C)}).`:isFinite(reg.br)?`Ce qu'il faut attendre : plus de la moitié des cryptos en tendance haussière (${reg.br.toFixed(0)} % aujourd'hui).`:"";
   const no=T.proof==="bad"?"<p><b>N'achetez pas.</b> Sur l'historique testé, cette méthode a perdu de l'argent.</p>":!T.fav?`<p><b>N'achetez rien.</b> ${reg.word==="Défavorable"?"Le marché est en baisse : la plupart des achats échouent dans ce contexte.":"Le marché hésite : mieux vaut attendre qu'il choisisse une direction."}</p><p>${wait}</p>`:T.full?"<p><b>N'achetez rien.</b> Votre capital est déjà entièrement investi.</p>":"<p><b>N'achetez rien.</b> Le marché est porteur, mais aucune crypto n'est à un bon point d'entrée. Revenez demain matin.</p>";
-  const buy=T.buys.map(([r,p])=>`<div class="act"><div class="hd"><b>${esc(r.sym)}</b><span class="verdict ok">Achat possible</span>${trR(r)}</div>${rdBox(r.rd,1)}<ol><li>Achetez pour <b>${usd(p.val)}</b>, vers ${usd(p.e)}.</li><li>Vendez tout si le prix tombe à <b class="dn">${usd(p.stop)}</b> (perte d'environ ${usd(p.loss)}, frais compris).</li><li>Vendez la moitié s'il atteint <b class="up">${usd(p.target)}</b>.</li></ol><p class="small"><b>Frais estimés : ${usd(p.feeW)}</b> pour l'achat et la vente. ${p.gain>0?`Si l'objectif est atteint sur toute la position, gain net d'environ ${usd(p.gain)}. Il faudrait réussir ${Math.round(100*p.be)} % de trades comme celui-ci pour ne rien perdre, contre 33 % sans frais.`:"Ils dépassent le gain visé : trade sans intérêt."}</p><p class="small">Pour information, stop sous le support : ${supTxt(r,p)}</p>${rkTxt(r.risks)}<p class="small">Avant d'acheter, vérifiez les <a href="https://www.binance.com/en/support/announcement/" target="_blank" rel="noopener">annonces de Binance</a> et les <a href="https://defillama.com/unlocks" target="_blank" rel="noopener">déblocages de jetons</a>.</p><button type="button" class="bought" data-sym="${esc(r.sym)}" data-amt="${+toCur(p.val).toFixed(2)}" style="width:100%">J'ai acheté</button></div>`).join("");
+  const buy=T.buys.map(([r,p])=>`<div class="act"><div class="hd"><b>${esc(r.sym)}</b><span class="verdict ok">Achat possible</span>${trR(r)}${icons(r)}</div>${rdBox(r.rd,1)}<ol><li>Achetez pour <b>${usd(p.val)}</b>, vers ${usd(p.e)}.</li><li>Vendez tout si le prix tombe à <b class="dn">${usd(p.stop)}</b> (perte d'environ ${usd(p.loss)}, frais compris).</li><li>Vendez la moitié s'il atteint <b class="up">${usd(p.target)}</b>.</li></ol><p class="small"><b>Frais estimés : ${usd(p.feeW)}</b> pour l'achat et la vente. ${p.gain>0?`Si l'objectif est atteint sur toute la position, gain net d'environ ${usd(p.gain)}. Il faudrait réussir ${Math.round(100*p.be)} % de trades comme celui-ci pour ne rien perdre, contre 33 % sans frais.`:"Ils dépassent le gain visé : trade sans intérêt."}</p><p class="small">Pour information, stop sous le support : ${supTxt(r,p)}</p>${flagBox(r,1)}<p class="small">Avant d'acheter, vérifiez les <a href="https://www.binance.com/en/support/announcement/" target="_blank" rel="noopener">annonces de Binance</a> et les <a href="https://defillama.com/unlocks" target="_blank" rel="noopener">déblocages de jetons</a>.</p><button type="button" class="bought" data-sym="${esc(r.sym)}" data-amt="${+toCur(p.val).toFixed(2)}" style="width:100%">J'ai acheté</button></div>`).join("");
   const proof={few:"Pas assez de recul pour savoir si cette méthode gagne : entraînez-vous sans argent réel.",none:"Le test sur le passé ne prouve pas que cette méthode gagne : entraînez-vous sans argent réel.",good:"Sur le passé, cette méthode a gagné en moyenne, mais cela ne garantit rien pour la suite."}[T.proof];
   const ch=rows.filter(r=>r.setup==="Chute en cours"||r.setup==="Pump & dump");
   $("todo").innerHTML=`<p id="todoHead">${head}</p>
+${reg.b&&!reg.btcUp?`<p class="small mid"><b>₿ Bitcoin faible :</b> il est ${Math.abs(pct(reg.b.C,reg.b.S200)).toFixed(0)} % sous sa moyenne de 200 jours. Le marché n'aide pas, même les cryptos qui montent.</p>`:""}
 <div class="step"><h3>1. Mes positions</h3>${pos}</div>
 <div class="step"><h3>2. Acheter ?</h3>${buy&&proof?`<p class="small">⚠ ${proof}</p>`:""}${buy&&Date.now()-dT(RISK_DATE)>15*DAY?`<p class="mid small"><b>⚠ La liste des risques date du ${dF(dT(RISK_DATE))}.</b> Vérifiez vous-même avant d'acheter.</p>`:""}${buy||no}</div>
-${T.watch.length?`<div class="step"><h3>3. À surveiller, sans acheter</h3>${T.watch.map(([r,t])=>`<p><b>${esc(r.sym)}</b> ${trR(r)} ${t}</p>`).join("")}</div>`:""}
+${T.watch.length?`<div class="step"><h3>3. À surveiller, sans acheter</h3>${T.watch.map(([r,t])=>`<p><b>${esc(r.sym)}</b> ${trR(r)}${icons(r)} ${t}</p>`).join("")}</div>`:""}
 ${ch.length?`<div class="step"><h3>N'y touchez pas</h3><p>En forte chute : ${ch.slice(0,8).map(r=>`<b>${esc(r.sym)}</b>`).join(", ")}.</p></div>`:""}`;
 }
 
@@ -861,10 +910,10 @@ function synth(){
   return top;
 }
 
-function card(r){const s=sizeOf(r);return`<div class="card"><div class="row"><span><span class="sym">${esc(r.sym)}</span> ${trR(r)} ${rkPill(r.risks)}</span><span class="score">${r.score}</span></div>
+function card(r){const s=sizeOf(r);return`<div class="card"><div class="row"><span><span class="sym">${esc(r.sym)}</span> ${trR(r)} ${icons(r)}</span><span class="score">${r.score}</span></div>
 <div class="row small"><span>${fmt(r.live??r.C)} ${unit()}</span><span class="${cls(r.p7)}">7 j ${sg(r.p7)}</span></div>
 <span class="tag">${esc(r.setup)}</span>${figBadges(r)}${r.vp?`<div style="margin:2px 0 6px">${vpPill(r)} ${condPill(r)}</div>${r.vp.s==="mid"||r.vp.s==="rejUp"?`<div class="small" style="margin-bottom:6px">⚠ ${esc(vpText(r.vp))}</div>`:""}`:""}<div class="small">${esc(r.why.slice(0,3).join(" · ")||"—")}</div>
-${rdBox(r.rd,1)}${rkTxt(r.risks)}<div class="plan"><div><span>Réf. clôture</span>${fmt(r.C)}</div><div><span>Stop</span><b class="dn">${fmt(r.stop)}</b></div><div><span>Objectif 2R</span><b class="up">${fmt(r.target)}</b></div></div>
+${rdBox(r.rd,1)}${flagBox(r,0)}<div class="plan"><div><span>Réf. clôture</span>${fmt(r.C)}</div><div><span>Stop</span><b class="dn">${fmt(r.stop)}</b></div><div><span>Objectif 2R</span><b class="up">${fmt(r.target)}</b></div></div>
 ${s?`<div class="small" style="margin-top:6px">Position : ${fmt(s.val)} ${unit()}${s.capped?" (plafonnée au capital)":""}</div>`:""}<button type="button" class="bought" data-sym="${esc(r.sym)}" style="margin-top:10px;width:100%">J'ai acheté</button></div>`}
 
 function render(){
@@ -879,9 +928,9 @@ function render(){
   let L=rows.filter(r=>(filter==="Tous"||r.setup===filter)&&(!q||r.sym.includes(q)));
   L.sort((a,b)=>key==="rsi"?a.R-b.R:(b[key]||0)-(a[key]||0));
   $("list").innerHTML=L.map((r,i)=>{const s=sizeOf(r);return`<div class="item"><button type="button" aria-expanded="false">
-<span class="rank">${i+1}</span><span><b>${esc(r.sym)}</b> ${trR(r)} ${rkPill(r.risks)}<br><span class="small">${esc(r.setup)}</span>${r.rd?`<br><span class="small ${{ok:"up",wait:"mid",bad:"dn"}[r.rd.lv]}">${esc(r.rd.t)}</span>`:""}</span>
+<span class="rank">${i+1}</span><span><b>${esc(r.sym)}</b> ${trR(r)} ${icons(r)}<br><span class="small">${esc(r.setup)}</span>${r.rd?`<br><span class="small ${{ok:"up",wait:"mid",bad:"dn"}[r.rd.lv]}">${esc(r.rd.t)}</span>`:""}</span>
 <span><span class="small ${cls(r.p7)}">${sg(r.p7)} · 7 j</span><span class="meter"><i style="width:${r.score}%"></i></span></span><b style="text-align:right">${r.score}</b></button>
-<div class="det">${rkTxt(r.risks)}<div class="grid">
+<div class="det">${flagBox(r,1)}<div class="grid">
 <div><span>Prix</span>${fmt(r.live??r.C)}</div><div><span>RSI 14</span>${r.R.toFixed(0)}</div><div><span>MACD</span>${r.H>0?'<b class="up">positif</b>':'<b class="dn">négatif</b>'}${r.cross?" · croisement":""}</div>
 <div><span>ADX 14</span>${r.adx.toFixed(0)}</div><div><span>vs MM200</span>${r.has200?`<b class="${cls(r.C-r.S200)}">${sg(pct(r.C,r.S200))}</b>`:"historique court"}</div><div><span>Force vs BTC 30 j</span><b class="${cls(r.rs)}">${isFinite(r.rs)?(r.rs>=0?"+":"")+r.rs.toFixed(1)+" pts":"–"}</b></div>
 <div><span>Volume / moy. 20 j</span>×${r.vr.toFixed(1)}</div><div><span>Volatilité (ATR)</span>${r.atrPct.toFixed(1)} %</div><div><span>Perf. 30 j</span><b class="${cls(r.p30)}">${sg(r.p30)}</b></div>
@@ -946,13 +995,18 @@ const condN=r=>condList(r).filter(x=>x.ok).length;
 const TR={up:["↗ Hausse","ok"],flat:["→ Sans direction",""],dn:["↘ Baisse","bad"]};
 const trPill=t=>TR[t]?`<span class="pill ${TR[t][1]}">${TR[t][0]}</span>`:"",trR=r=>trPill(r.upT?"up":r.dnT?"dn":"flat");
 const rdBox=(x,buy)=>x?`<div class="rd"><div class="small"><b>Éléments techniques</b></div><ul class="chk">${x.E.map(e=>`<li class="${e.s}"><b>${SYM[e.s]}</b><span>${esc(e.t)}${e.p?`<i>→ ${esc(e.p)}</i>`:""}</span></li>`).join("")}</ul><p class="rdc"><b class="${{ok:"up",wait:"mid",bad:"dn"}[x.lv]}">Conclusion : ${esc(x.t)}.</b>${buy?" "+esc(x.buy):""}</p></div>`:"";
-const rkMax=a=>a&&a.length?a[0].lv:0,rkPill=a=>rkMax(a)?`<span class="pill ${a[0].lv>1?"bad":"wait"}">⚠ ${a[0].lv>1?"Risque connu":"Prudence"}</span>`:"";
-const rkTxt=a=>a&&a.length?a.map(x=>`<p class="small">⚠ ${esc(x.t)}</p>`).join(""):"";
+const rkMax=a=>a&&a.length?a[0].lv:0;
+const IC={"🔓":"Déblocage de jetons","🚫":"Surveillance ou retrait","📰":"Actualité","🧱":"Résistance proche","🚀":"Hausse très rapide"};
+const flags=r=>r?[...(r.risks||[]),...(r.tech||[])]:[];
+const flT=x=>x.res?`Résistance proche : ${x.res[1]>x.res[0]*1.005?`entre ${fmt(x.res[0])} et ${fmt(x.res[1])}`:`vers ${fmt(x.res[0])}`} ${unit()}, à ${x.d.toFixed(1).replace(".",",")} % au-dessus du prix. Attendez une clôture au-dessus, avec du volume.`:x.t;
+const icons=r=>{const m=new Map();flags(r).forEach(x=>m.set(x.ic,Math.max(m.get(x.ic)||0,x.lv)));return[...m].map(([c,lv])=>`<span class="fi ${lv>1?"bad":"wait"}" role="img" aria-label="${IC[c]}" title="${IC[c]}">${c}</span>`).join("")};
+const newsLine=sym=>{const d=newsOk(sym);return`<p class="small">${d?`Actualité vérifiée le ${dF(dT(d))}.`:"Actualité non vérifiée : cela ne veut pas dire « sans risque »."}</p>`};
+const flagBox=(r,news)=>{const F=flags(r);return(F.length?`<div class="vig"><div class="small"><b>Points de vigilance</b></div>${F.map(x=>`<p><span class="fi ${x.lv>1?"bad":"wait"}" aria-hidden="true">${x.ic}</span><span>${esc(flT(x))}</span></p>`).join("")}</div>`:"")+(news?newsLine(r.sym):"")};
 const condPill=r=>{const n=condN(r);return`<span class="pill ${n===4&&!AVOID.has(r.setup)?"ok":""}">${n===4&&!AVOID.has(r.setup)?"✓ Conditions réunies":`Conditions ${n}/4`}</span>`};
 const condChk=r=>`<ul class="chk">${condList(r).map(x=>`<li class="${x.ok?"ok":"no"}"><b>${x.ok?"✓":"✗"}</b><span>${esc(x.t)}</span></li>`).join("")}</ul>`;
 function renderConds(){
   const L=rows.filter(r=>!AVOID.has(r.setup)).sort((a,b)=>b.score-a.score),full=L.filter(r=>condN(r)===4),near=L.filter(r=>condN(r)===3);
-  const item=r=>{const s=sizeOf(r);return`<div class="fg vpi"><div class="hd"><b>${esc(r.sym)}</b>${trR(r)}${condPill(r)}${rkPill(r.risks)}<span class="pill">score ${r.score}</span></div>${condChk(r)}<p>Réf. ${fmt(r.C)} ${unit()} · stop ${fmt(r.stop)} · objectif ${fmt(r.target)}${s?` · position ${fmt(s.val)} ${unit()}`:""}</p><button type="button" class="bought" data-sym="${esc(r.sym)}">J'ai acheté</button></div>`};
+  const item=r=>{const s=sizeOf(r);return`<div class="fg vpi"><div class="hd"><b>${esc(r.sym)}</b>${trR(r)}${condPill(r)}${icons(r)}<span class="pill">score ${r.score}</span></div>${condChk(r)}<p>Réf. ${fmt(r.C)} ${unit()} · stop ${fmt(r.stop)} · objectif ${fmt(r.target)}${s?` · position ${fmt(s.val)} ${unit()}`:""}</p><button type="button" class="bought" data-sym="${esc(r.sym)}">J'ai acheté</button></div>`};
   const miss=r=>`<div class="jrow" style="grid-template-columns:minmax(0,.7fr) minmax(0,2fr)"><b>${esc(r.sym)}</b><span class="small">Manque : ${esc(condList(r).filter(x=>!x.ok).map(x=>x.t).join(", "))}</span></div>`;
   $("conds").innerHTML=(full.length?`<div class="figs">${full.slice(0,5).map(item).join("")}</div>${full.length>5?`<details><summary>Voir les ${full.length-5} autres</summary><div class="figs" style="margin-top:10px">${full.slice(5).map(item).join("")}</div></details>`:""}`:`<p><b>Aucune crypto ne réunit les 4 conditions.</b> ${reg.word==="Favorable"?"Mieux vaut attendre.":`Le climat est ${esc((reg.word||"?").toLowerCase())} : la première condition manque pour toutes.`}</p>`)
     +(near.length?`<details><summary>3 conditions sur 4 · ${near.length}</summary><div style="margin-top:8px">${near.slice(0,30).map(miss).join("")}</div></details>`:"");
@@ -1000,7 +1054,7 @@ ${lab.map(l=>`<text x="${X}" y="${(l[3]+4).toFixed(1)}" fill="${l[2]}" font-size
 function renderRisks(){
   const age=Math.floor((Date.now()-dT(RISK_DATE))/DAY),L=rows.filter(r=>r.risks&&r.risks.length),A=L.filter(r=>r.risks[0].lv>1),W=L.filter(r=>r.risks[0].lv===1);
   $("rkAge").innerHTML=age>14?`<p class="mid"><b>⚠ Liste périmée :</b> elle date du ${dF(dT(RISK_DATE))}. Demandez une mise à jour à Claude, et vérifiez vous-même avant d'acheter.</p>`:`<p class="small">Liste relevée le ${dF(dT(RISK_DATE))}, non exhaustive. Une crypto absente n'est pas forcément sans risque.</p>`;
-  const item=r=>{const en=Math.max(0,...r.risks.map(x=>x.end||0)),mon=r.risks.some(x=>x.lv>1&&!x.end);return`<div class="fg vpi"><div class="hd"><b>${esc(r.sym)}</b>${trR(r)}${rkPill(r.risks)}</div>${r.risks.map(x=>`<p>${esc(x.t)}</p>`).join("")}${en&&!mon?`<p><b>À réétudier après le ${dF(en)}.</b></p>`:""}</div>`};
+  const item=r=>{const en=Math.max(0,...r.risks.map(x=>x.end||0)),mon=r.risks.some(x=>x.lv>1&&!x.end);return`<div class="fg vpi"><div class="hd"><b>${esc(r.sym)}</b>${trR(r)}${icons(r)}</div>${r.risks.map(x=>`<p>${x.ic} ${esc(x.t)}</p>`).join("")}${en&&!mon&&r.risks[0].lv>1?`<p><b>À réétudier après le ${dF(en)}.</b></p>`:""}</div>`};
   const key=r=>Math.min(...r.risks.map(x=>x.at||9e15)),so=a=>a.sort((x,y)=>key(x)-key(y));
   const grp=(t,a)=>a.length?`<div class="grp">${t} · ${a.length}</div><div class="figs">${a.slice(0,4).map(item).join("")}</div>${a.length>4?`<details><summary>Voir les ${a.length-4} autres</summary><div class="figs" style="margin-top:10px">${a.slice(4).map(item).join("")}</div></details>`:""}`:"";
   $("rks").innerHTML=grp("À éviter pour l'instant",so(A))+grp("Prudence",so(W))||'<p class="small">Aucune crypto de votre classement dans la liste.</p>';
@@ -1029,6 +1083,11 @@ ${[...x.all].sort((a,b)=>b.t-a.t).slice(0,10).map(c=>`<div class="jrow" style="g
   const today=CB.filter(x=>x.age<=1&&x.res==="open");
   $("cbToday").innerHTML=today.length?`<div class="grp">Confirmations du jour · ${today.length}</div><div class="figs">${today.map(x=>{const s=st.find(y=>y.k===x.key);return`<div class="fg" style="grid-template-columns:minmax(0,1fr)"><div class="hd"><b>${esc(x.sym)}</b><span class="pill">${CPN[x.key]}</span>${s&&s.n>=20?`<span class="pill ${s.v[1]}">${Math.round(s.win)} % de réussite historique</span>`:""}</div><p>Sur zone de demande, ${x.age===0?"sur la dernière bougie clôturée":"hier"}. Achat ${fmt(x.entry)} · stop ${fmt(x.stop)} · objectif ${fmt(x.target)}.</p></div>`}).join("")}</div>`:"";
 }
+$("copyL").addEventListener("click",async()=>{
+  if(!rows.length){$("copyLm").textContent="Attendez la fin de l'analyse.";return}
+  const T=todoData(),own=POS.get().map(p=>p.sym),up=rows.filter(r=>(r.tech||[]).some(x=>x.ic==="🚀")&&!AVOID.has(r.setup)).sort((a,b)=>b.p7-a.p7).slice(0,8).map(r=>r.sym),u=a=>[...new Set(a)].join(", ")||"aucune";
+  const t=`Mets à jour les points de vigilance de ma page crypto (fichier infos.json) : actualités, déblocages de jetons, surveillance Binance.\nMes positions : ${u(own)}\nAchats possibles et à surveiller : ${u([...T.buys,...T.watch].map(x=>x[0].sym))}\nFortes hausses : ${u(up)}\nDernière mise à jour : ${RISK_DATE}`;
+  try{await navigator.clipboard.writeText(t);$("copyLm").textContent="Liste copiée : collez-la dans la conversation avec Claude."}catch(e){$("copyLt").hidden=false;$("copyLt").value=t;$("copyLt").select();$("copyLm").textContent="Copiez le texte ci-dessous."}});
 $("cbTable").addEventListener("click",e=>{const b=e.target.closest(".item>button");if(!b)return;const it=b.parentElement;it.classList.toggle("open");b.setAttribute("aria-expanded",it.classList.contains("open"))});
 
 /* ===== MES POSITIONS (sorties) ===== */
@@ -1055,7 +1114,7 @@ async function evalPositions(){
   for(const s of [...new Set(P.map(p=>p.sym+"USDT"))].filter(s=>!LK["1d"][s])){try{const k=await getJSON(`/api/v3/klines?symbol=${encodeURIComponent(s)}&interval=1d&limit=260`);LK["1d"][s]=k.filter(x=>x[6]<now)}catch(e){}}
   for(const p of P){
     const k=LK["1d"][p.sym+"USDT"];
-    if(!k||k.length<30){p.ev={err:`Pas de données ${p.sym}/USDT sur Binance.`};continue}
+    if(!k||k.length<30){p.ev={err:`Pas de prix trouvé pour ${p.sym}, ni sur Binance ni sur Coinbase. Vérifiez le nom de la crypto.`};continue}
     const h=k.map(x=>+x[2]),l=k.map(x=>+x[3]),c=k.map(x=>+x[4]),v=k.map(x=>+x[5]),n=c.length;
     const A=wilder(trF(h,l,c),14),atr=A[n-1],ts=new Date(p.date+"T00:00:00").getTime();
     // idx = bougie du jour d'achat (les bougies Binance s'ouvrent à minuit UTC, pas à minuit heure locale)
@@ -1110,7 +1169,7 @@ function renderPositions(){
     const cl=VER[e.verdict],eu=isE()&&p.eur&&e.gainE!=null,pn=eu?e.pnlE:e.pnl,gn=eu?e.gainE:toCur(e.usd);
     if(askCur(p))return`<div class="pos wait"><div class="hd"><b>${esc(p.sym)}</b><span class="verdict wait">À préciser</span></div>${curAsk(p)}</div>`;
     return`<div class="pos ${cl}"><div class="hd"><span><b>${esc(p.sym)}</b> ${trPill(e.tr)}</span><span class="verdict ${cl}">${e.verdict}</span></div>
-<p class="why">${esc(e.reason)}</p>${rkTxt(risksOf(p.sym))}
+<p class="why">${esc(e.reason)}</p>${flagBox(rows.find(x=>x.sym===p.sym)||{sym:p.sym,risks:risksOf(p.sym)},1)}${(q=>q&&q.src?`<p class="small">Prix : ${esc(q.src)}.</p>`:"")(rows.find(x=>x.sym===p.sym))}
 <div class="grid">${g("Achat",(eu?fmtU(p.eur.price):fmt(p.price))+" "+unit())}${g("Prix actuel",fmt(e.live))}${g("Résultat",`<b class="${cls(pn)}">${sg(pn)}</b> · ${gn>=0?"+":"−"}${fmtU(Math.abs(gn))} ${unit()}`)}${g("Si vous vendez, après frais",(x=>`<b class="${cls(x)}">${x>=0?"+":"−"}${fmtU(Math.abs(x))} ${unit()}</b>`)(gn+(eu?(p.realizedE||0):toCur(p.realized||0))-toCur(posFee(p,e.live))))}
 ${g("En R",isFinite(e.R)?`<b class="${cls(e.R)}">${(e.R>=0?"+":"")+e.R.toFixed(1).replace(".",",")} R</b>`:"–")}${g("Stop suiveur",`<b class="dn">${fmt(e.trail)}</b> · ${sg(pct(e.trail,e.live))}`)}${g("Objectif 2R",p.partial?"atteint, moitié vendue":fmt(e.target))}${g("Plus haut",fmt(e.HH))}${g("Durée",e.days+" j")}</div>
 ${rdBox(e.rd,0)}<div class="small"><b>Signaux de sortie</b></div><ul class="chk">${e.W.map(x=>`<li class="${x.on?"no":"ok"}"><b>${x.on?"⚠":"✓"}</b><span>${esc(x.t)}</span></li>`).join("")}</ul>
@@ -1152,7 +1211,7 @@ const today=()=>new Date().toLocaleDateString("fr-CA");
 const getJ=()=>store.get("journal",[]);
 function snapshot(){
   const d=today();let J=getJ().filter(e=>e.day!==d);
-  [...rows].filter(r=>!AVOID.has(r.setup)).sort((a,b)=>b.score-a.score).slice(0,3)
+  [...rows].filter(r=>!AVOID.has(r.setup)&&!r.src).sort((a,b)=>b.score-a.score).slice(0,3)
     .forEach((r,i)=>J.push({day:d,rank:i+1,sym:r.sym,score:r.score,setup:r.setup,fig:(r.figs||[]).filter(f=>f.status==="confirmed").map(f=>(f.kind==="W"?"W ":"Rect ")+TFL[f.tf]+" "+(f.conf??"?")+"/4").join(" + "),regime:reg.word,vp:r.vp?VPL[r.vp.s][0]:"",cond:condN(r)+"/4",ref:r.C,stop:r.stop,target:r.target,t0:r.t0}));
   store.set("journal",J);
 }
